@@ -128,6 +128,100 @@ function recurrentesDesdeCompras (ventas) {
   }
   return recurrentes;
 }
+function comboRegalo(catalogo, valor) {
+  if (!Array.isArray(catalogo) || typeof valor !== "number") {
+    return null;
+  }
+  for (let i = 0; i < catalogo.length; i++) {
+    const prodA = catalogo[i];
+    if (!prodA || typeof prodA.precio !== "number") continue;
+
+    for (let j = i + 1; j < catalogo.length; j++) {
+      const prodB = catalogo[j];
+      if (!prodB || typeof prodB.precio !== "number") continue;
+      const esDistinto = prodA.producto !== prodB.producto;
+      if (esDistinto && prodA.precio + prodB.precio === valor) {
+        return [prodA, prodB]
+      }
+    }
+  }
+  return null;
+}
+function comboRegaloOptimizado (catalogo, valor) {
+  if (!Array.isArray(catalogo) || typeof valor !== "number") {
+    return null;
+  }
+  const preciosVistos = new map (); 
+  for (let i = 0; i < catalogo.length; i++) {
+    const item = catalogo[i];
+    if (!item || typeof item.precio !== "number") continue;
+    const complemento = valor - item.precio;
+    if (preciosVistos.has(complemento)) {
+      const productoPrevio = preciosVistos.get(complemento);
+      const esMismoProducto = productoPrevio.producto !== undefined && item.producto !== undefined && productoPrevio.producto === item.producto;
+      if (!esMismoProducto) {
+        return [productoPrevio, item];
+      }
+    }
+    if (!preciosVistos.has(item.precio)) {
+      preciosVistos.set(item.precio, item);
+    }
+  }
+  return null;
+}
+const catalogo = require ('./catalogo.js');
+function probarMontosRegalo(fnBuscar, listaProductos) {
+  const montosPrueba = [
+    { etiqueta: 'Tarjeta $87.000', valor: 87000 },
+    { etiqueta: 'Combo $61.000', valor: 61000 },
+    { etiqueta: 'Sin combinacion ($500.000)', valor: 500000 }
+  ];
+  for (let i = 0; i < montosPrueba.length; i++) {
+    const caso = montosPrueba[i];
+    const par = fnBuscar(listaProductos, caso.valor);
+    if (par) {
+      const [prod1, prod2] = par;
+      console.log(`${caso.etiqueta}: ${prod1.producto} ($${prod1.precio}) + ${prod2.producto} ($${prod2.precio})`)
+    } else {
+      console.log(`${caso.etiqueta}: null (sin combinación posible)`);
+    }
+  }
+}
+probarMontosRegalo(comboRegaloOptimizado, catalogo);
+
+function productoEstrellaPorCiudad(ventas) {
+  const estrellaPorCiudad = {};
+  if (!Array.isArray(ventas)) return estrellaPorCiudad;
+  const conteosPorCiudad = new map ();
+  for (let i = 0; i < ventas.length; i++) {
+    const venta = ventas[i];
+    if (!venta) continue;
+    const ciudad = typeof venta.ciudad === "string" ? venta.ciudad.trim() : "";
+    const producto = typeof venta.producto === "string" ? venta.producto.trim() : "";
+    if (!ciudad || !producto) continue;
+    if (!conteosPorCiudad.has(ciudad)) {
+      conteosPorCiudad.set(ciudad, new map());
+    }
+    const mapaProductos = conteosPorCiudad.get(ciudad);
+    const aparicionesActuales = mapaProductos.get (producto) || 0;
+    mapaProductos.set(producto, aparicionesActuales + 1);
+  }
+  for (const [ciudad, mapaProductos] of conteosPorCiudad.entries()) {
+    let mejorProducto = null;
+    let maxApariciones = 0;
+    for (const [prod, cantidad] of mapaProductos.entries()) {
+      if (cantidad > maxApariciones) {
+        maxApariciones = cantidad;
+        mejorProducto = prod;
+      }
+    }
+    estrellaPorCiudad[ciudad] = {
+      producto: mejorProducto,
+      apariciones: maxApariciones
+    };
+  }
+  return estrellaPorCiudad
+}
 module.exports = {
   totalVendidoM,
   ventasDelDia,

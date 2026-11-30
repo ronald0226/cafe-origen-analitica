@@ -140,3 +140,18 @@ for (let i = o; i < ventas. lenght; i++) {
 
 - **Resumen del intercambio:**                                       
   Invertimos **un poco más de memoria RAM** para guardar el estado (`vistos`, `recurrentes` o `conteoPorCliente`) a cambio de **reducir drásticamente el tiempo de ejecución** de cuadrático $O(n^2)$ a lineal $O(n)$. En este reporte con `100.000` ventas, ese cambio es altamente favorable porque la latencia es el cuello de botella crítico.
+
+  - # Complejidad de 'comboRegalo' (Fuerza Bruta)
+
+  - **Complejidad temporal — $O(n^2)$:**
+  Con dos ciclos anidados ( 'i' y 'j'), en el peor caso se evaluan aproximadamente $/frac{n(n - 1)}{2}$ pares de productos. para un catalogo pequeño (como los 8 productos actuales) es instantáneo, pero si el catálogo creciera mucho, el número de comparaciones crece de forma cuadrática.
+
+  -**Complejidad espacial - $0(1)$:**
+  solo usa unas pocas variables escalares ('i','j', 'prodA', 'prodB', 'esDistinto') y devuelve como maximo un arreglo de 2 elementos, sin crear estructuras auxiliares proporcionales a 'n'.
+
+  | Paso / Iteración (i) | Producto actual (item) | Precio (item.precio) | Complemento (87000 - precio) | preciosVistos.has(complemento) | Acción en preciosVistos (Map) | Estado del Map al cerrar la iteración |
+  | --- | --- | ---: | ---: | --- | --- | --- |
+  | Inicio | — | — | — | — | Crea `new Map()` vacío | `{}` |
+  | i = 0 | Origen Nariño 250 g | 26000 | 61000 | false | No está 61000; guarda 26000 → Origen Nariño 250 g | `{ 26000: Origen Nariño 250 g }` |
+  | i = 1 | Origen Huila 500 g | 42000 | 45000 | false | No está 45000; guarda 42000 → Origen Huila 500 g | `{ 26000: ..., 42000: Origen Huila 500 g }` |
+  | i = 2 | Origen Sierra 500 g | 45000 | 42000 | true | Encuentra 42000 (Origen Huila 500 g), verifica que son distintos y retorna `[Origen Huila 500 g, Origen Sierra 500 g]` | Detiene el ciclo en i = 2 |
