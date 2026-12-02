@@ -13,7 +13,10 @@ const {
     buscarPorTitulo,
     buscarPorAutor,
     buscarPorPalabra,
-    buscarPorISBN
+    buscarPorISBN,
+    primeraPosicionIsbn,
+    contarCopiasISBN,
+    consultarISBN
 } = require('./busqueda');
 
 function isbnDesdeSecuencia(secuencia) {
@@ -65,11 +68,54 @@ function crearCatalogoLibros(cantidad = 10000, opciones = {}) {
         buscarPorTitulo: titulo => buscarPorTitulo(libros, titulo),
         buscarPorAutor: autor => buscarPorAutor(libros, autor),
         buscarPorPalabra: palabra => buscarPorPalabra(libros, palabra),
-        buscarPorISBN: isbn => buscarPorISBN(librosOrdenadosPorISBN, isbn)
+        buscarPorISBN: isbn => buscarPorISBN(librosOrdenadosPorISBN, isbn),
+        primeraPosicionIsbn: isbn => primeraPosicionIsbn(librosOrdenadosPorISBN, isbn),
+        contarCopiasISBN: (isbn, posicion) => contarCopiasISBN(librosOrdenadosPorISBN, isbn, posicion),
+        consultarISBN: isbn => consultarISBN(librosOrdenadosPorISBN, isbn)
     };
 }
 
 const catalogoLibros = crearCatalogoLibros();
+function crearReporteConsultasEjemplo() {
+    const consultaTitulo = 'Libro de colección 5000';
+    const resultadoTitulo = catalogoLibros.buscarPorTitulo(consultaTitulo);
+    const consultaAutor = 'Ana Ríos';
+    const resultadoAutor = catalogoLibros.buscarPorAutor(consultaAutor);
+    const consultaPalabra = 'colección 10000';
+    const resultadoPalabra = catalogoLibros.buscarPorPalabra(consultaPalabra);
+    const catalogoDuplicado = crearCatalogoLibros(10000, { copiasRepetidasISBN: 2 });
+    const consultaIsbn = catalogoDuplicado.libros[5000].isbn;
+    const resultadoIsbn = catalogoDuplicado.consultarISBN(consultaIsbn);
+    const totalLibros = catalogoLibros.libros.length;
+
+    return [
+        {
+            consulta: `Título: ${consultaTitulo}`,
+            algoritmo: 'Búsqueda lineal con parada temprana',
+            resultado: resultadoTitulo.libro ? resultadoTitulo.libro.titulo : 'No encontrado',
+            comparaciones: resultadoTitulo.comparaciones
+        },
+        {
+            consulta: `Autor: ${consultaAutor}`,
+            algoritmo: 'Búsqueda lineal completa',
+            resultado: `${resultadoAutor.length} libros`,
+            comparaciones: totalLibros
+        },
+        {
+            consulta: `Palabra: ${consultaPalabra}`,
+            algoritmo: 'Búsqueda lineal completa',
+            resultado: `${resultadoPalabra.length} libros`,
+            comparaciones: totalLibros
+        },
+        {
+            consulta: `ISBN: ${consultaIsbn}`,
+            algoritmo: 'Búsqueda binaria de primera posición + recorrido',
+            resultado: `posición ${resultadoIsbn.posicion}; ${resultadoIsbn.copias} copias`,
+            comparaciones: resultadoIsbn.comparaciones
+        }
+    ];
+}
+
 Object.defineProperties(catalogo, {
     libros: { value: catalogoLibros.libros },
     librosOrdenadosPorISBN: { value: catalogoLibros.librosOrdenadosPorISBN },
@@ -78,7 +124,11 @@ Object.defineProperties(catalogo, {
     buscarPorTitulo: { value: catalogoLibros.buscarPorTitulo },
     buscarPorAutor: { value: catalogoLibros.buscarPorAutor },
     buscarPorPalabra: { value: catalogoLibros.buscarPorPalabra },
-    buscarPorISBN: { value: catalogoLibros.buscarPorISBN }
+    buscarPorISBN: { value: catalogoLibros.buscarPorISBN },
+    primeraPosicionIsbn: { value: catalogoLibros.primeraPosicionIsbn },
+    contarCopiasISBN: { value: catalogoLibros.contarCopiasISBN },
+    consultarISBN: { value: catalogoLibros.consultarISBN },
+    crearReporteConsultasEjemplo: { value: crearReporteConsultasEjemplo }
 });
 
 module.exports = catalogo;

@@ -1,24 +1,64 @@
-# ☕ Café Origen - Motor de Analítica (v0.1)
+# Café Origen — Motor de analítica (v0.1)
 
-##  ¿Qué es el proyecto?
-**Café Origen - Motor de Analítica** es una aplicación desarrollada en Node.js diseñada para procesar, auditar y analizar el conjunto de datos de ventas de la marca. Este sistema implementa buenas prácticas de desarrollo backend aplicando métodos funcionales de arreglos (`reduce`, `filter`, `sort`, `slice`), estructuras de datos con diccionarios (`Map`), normalización de datos para corregir inconsistencias tipográficas (como variaciones en nombres de ciudades) y validaciones defensivas para garantizar la robustez del software ante escenarios críticos (como días sin transacciones).
+Proyecto didáctico en Node.js para analizar ventas de Café Origen y comparar estrategias de búsqueda. Incluye agregaciones de ventas, búsquedas lineales sobre libros y búsqueda binaria por ISBN en una copia ordenada.
 
----
+## Requisitos y ejecución
 
-##  ¿Qué preguntas de negocio responde?
-El motor de analítica está diseñado para dar respuesta inmediata a los requerimientos de la gerencia a través de un informe ejecutivo en consola:
-1. **¿Cuál es el volumen total de transacciones analizadas?** Muestra el total de registros procesados por el sistema.
-2. **¿Cuál es el total de dinero vendido por la empresa?** Calcula y formatea en pesos colombianos (`COP`) los ingresos totales generados.
-3. **¿Cómo se comportan las ventas en fechas específicas?** Permite filtrar y auditar las transacciones de un día determinado, evaluando tanto días con ventas como escenarios complejos de días sin transacciones.
-4. **¿Cómo previene el sistema errores matemáticos críticos?** Valida de forma defensiva los cálculos de promedios para evitar el error de indeterminación `NaN` (división por cero) cuando se consultan periodos vacíos.
-5. **¿Cuáles son los productos más rentables?** Genera rankings y tops basados en el valor monetario generado por cada producto mediante ordenamientos avanzados.
+- Node.js 14 o posterior.
+- No requiere dependencias externas ni instalación de paquetes.
+- Ejecuta el análisis de ventas desde la raíz del proyecto:
 
----
+```powershell
+node src/analitica.js
+```
 
-## Estructura del Proyecto
+Para mostrar el reporte de consultas del catálogo:
+
+```powershell
+node -e "const catalogo = require('./src/catalogo'); console.table(catalogo.crearReporteConsultasEjemplo());"
+```
+
+## Consultas soportadas
+
+### Ventas
+
+`src/analitica.js` exporta funciones para calcular el total vendido, filtrar ventas por fecha, encontrar clientes recurrentes, agrupar ingresos por ciudad, obtener productos destacados, comparar ventanas semanales y encontrar pares de productos que no excedan un presupuesto.
+
+### Libros y productos
+
+`src/catalogo.js` conserva el arreglo de productos de café como exportación principal. También expone `catalogo.libros` con 10.000 libros generados y una copia ordenada por ISBN.
+
+| Consulta | Uso | Resultado |
+|---|---|---|
+| Título exacto | `catalogo.buscarPorTitulo(titulo)` | Primer libro coincidente y comparaciones; ignora mayúsculas y espacios al inicio/final. |
+| Autor | `catalogo.buscarPorAutor(autor)` | Todos los libros con autor exacto. |
+| Palabra en título | `catalogo.buscarPorPalabra(palabra)` | Todos los títulos que contienen la subcadena, sin distinguir mayúsculas. |
+| ISBN | `catalogo.buscarPorISBN(isbn)` | Libro encontrado mediante búsqueda binaria. |
+| ISBN y copias | `catalogo.consultarISBN(isbn)` | Primera posición, número de copias consecutivas y comparaciones. |
+
+Ejemplo de uso:
+
+```js
+const catalogo = require('./src/catalogo');
+
+console.log(catalogo.buscarPorTitulo('Libro de colección 5000'));
+console.log(catalogo.buscarPorAutor('Ana Ríos').length);
+console.log(catalogo.buscarPorPalabra('colección 10').length);
+console.log(catalogo.consultarISBN(catalogo.libros[4999].isbn));
+```
+
+Para probar ISBN repetidos, `catalogo.crearCatalogoLibros(10000, { copiasRepetidasISBN: 2 })` genera dos copias adicionales del mismo ISBN y deja la búsqueda binaria preparada sobre el arreglo ordenado.
+
+## Estructura
+
 ```text
-/
-├── datos.js              # Archivo fuente con el arreglo de transacciones y datos de ventas
-└── src/
-    ├── analitica.js      # Módulo con la lógica de negocio, métodos de arreglos y normalización
-    └── reporte.js        # Archivo principal que integra los datos y muestra el reporte ejecutivo
+src/
+  analitica.js      # Consultas y cálculos de ventas
+  analiticaInstrumentada.js
+  busqueda.js       # Algoritmos de búsqueda de libros e ISBN
+  catalogo.js       # Productos de café y catálogo generado de libros
+  datos.js          # Ventas de ejemplo
+  generador.js      # Generador de ventas
+  reportes.js       # Reporte ejecutivo de ventas
+bitacora.md         # Complejidad, mediciones y trazas
+```

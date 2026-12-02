@@ -292,5 +292,27 @@ La función devuelve el libro `Delirio` con **4 comparaciones**; los cuatro tít
 
 La opción `copiasRepetidasISBN` agrega copias adicionales de un mismo libro y conserva su ISBN. Probado con `crearCatalogoLibros(10000, { copiasRepetidasISBN: 2 })`: el catálogo contiene 10.002 registros y tres libros con el ISBN seleccionado. La búsqueda binaria sobre la copia ordenada devuelve un libro cuyo ISBN coincide y que pertenece a ese grupo de tres.
 
-Generar y ordenar los `n` libros cuesta **O(n)** y **O(n log n)**, respectivamente; por tanto, preparar el catálogo cuesta **O(n log n)** y **O(n)** espacio adicional. La búsqueda binaria por ISBN cuesta **O(log n)** en tiempo y **O(1)** en espacio, incluso cuando hay ISBN repetidos; puede devolver cualquiera de las copias coincidentes.
+`primeraPosicionIsbn(librosOrdenados, isbn)` busca el límite inferior del ISBN con búsqueda binaria y devuelve su índice, o `-1` si no existe. `contarCopiasISBN` recorre a la derecha desde esa posición; `consultarISBN` combina ambos pasos y reporta copias y comparaciones. La primera búsqueda cuesta **O(log n)**; contar `k` copias cuesta **O(k)** y el combinado **O(log n + k)** (hasta **O(n)** si muchos registros comparten el ISBN). El espacio auxiliar es **O(1)**.
+
+El reporte ejecutable está disponible con `console.table(catalogo.crearReporteConsultasEjemplo())`. Sus consultas de ejemplo sobre el catálogo de 10.000 libros son:
+
+| Consulta | Algoritmo | Resultado | Comparaciones |
+|---|---|---|---:|
+| Título: `Libro de colección 5000` | Búsqueda lineal con parada temprana | Libro de colección 5000 | 5.000 |
+| Autor: `Ana Ríos` | Búsqueda lineal completa | 2.000 libros | 10.000 |
+| Palabra: `colección 10000` | Búsqueda lineal completa | 1 libro | 10.000 |
+| ISBN: `9780000050014` | Búsqueda binaria de primera posición + recorrido a la derecha | Posición 5.000; 3 copias | 18 |
+
+## Tabla de decisión de consultas
+
+| Tipo de consulta | ¿Datos ordenados por ese campo? | Algoritmo elegido | Complejidad temporal |
+|---|---|---|---|
+| Título exacto | No | Búsqueda lineal con parada en la primera coincidencia | Mejor **O(1)**; promedio/peor **O(n)** |
+| Autor (devolver todos) | No | Recorrido lineal completo | **O(n)** |
+| Palabra dentro del título (devolver todos) | No | Recorrido lineal completo con búsqueda de subcadena | **O(n)** |
+| ISBN (un libro) | Sí, copia ordenada por ISBN | Búsqueda binaria | **O(log n)** |
+| ISBN (primera posición y copias repetidas) | Sí, copia ordenada por ISBN | Búsqueda binaria de límite inferior y recorrido contiguo a la derecha | **O(log n + k)**, donde `k` es el número de copias |
+| Par de productos bajo un presupuesto | No; se ordena una copia por precio | Ordenamiento y dos punteros | **O(n log n)** incluyendo ordenamiento |
+
+Las búsquedas por autor y palabra deben revisar todo el catálogo porque solicitan todas las coincidencias. La búsqueda binaria solo se usa cuando el campo de búsqueda está ordenado; las copias con el mismo ISBN quedan contiguas en ese orden.
 

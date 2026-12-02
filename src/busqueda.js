@@ -69,6 +69,11 @@ function buscarPorPalabra(libros, palabra) {
 }
 
 function buscarPorISBN(librosOrdenados, isbn) {
+  const posicion = primeraPosicionIsbn(librosOrdenados, isbn);
+  return posicion === -1 ? null : librosOrdenados[posicion];
+}
+
+function primeraPosicionIsbnConComparaciones(librosOrdenados, isbn) {
   if (!Array.isArray(librosOrdenados)) {
     throw new TypeError('librosOrdenados debe ser un arreglo');
   }
@@ -78,20 +83,66 @@ function buscarPorISBN(librosOrdenados, isbn) {
 
   let izquierda = 0;
   let derecha = librosOrdenados.length - 1;
+  let posicion = -1;
+  let comparaciones = 0;
   while (izquierda <= derecha) {
     const medio = Math.floor((izquierda + derecha) / 2);
     const libro = librosOrdenados[medio];
     if (!libro || typeof libro.isbn !== 'string') {
       throw new TypeError('cada libro debe tener un ISBN de texto');
     }
-    if (libro.isbn === isbn) return libro;
-    if (libro.isbn < isbn) {
+    const comparacion = libro.isbn.localeCompare(isbn);
+    comparaciones++;
+    if (comparacion < 0) {
       izquierda = medio + 1;
+    } else if (comparacion > 0) {
+      derecha = medio - 1;
     } else {
+      posicion = medio;
       derecha = medio - 1;
     }
   }
-  return null;
+  return { posicion, comparaciones };
+}
+
+function primeraPosicionIsbn(librosOrdenados, isbn) {
+  return primeraPosicionIsbnConComparaciones(librosOrdenados, isbn).posicion;
+}
+
+function contarCopiasISBN(librosOrdenados, isbn, posicion = primeraPosicionIsbn(librosOrdenados, isbn)) {
+  if (!Array.isArray(librosOrdenados)) {
+    throw new TypeError('librosOrdenados debe ser un arreglo');
+  }
+  if (typeof isbn !== 'string') {
+    throw new TypeError('isbn debe ser una cadena');
+  }
+  if (!Number.isInteger(posicion) || posicion < -1 || posicion >= librosOrdenados.length) {
+    throw new RangeError('posicion debe ser -1 o un índice válido del arreglo');
+  }
+  if (posicion === -1) return { copias: 0, comparaciones: 0 };
+
+  let copias = 0;
+  let comparaciones = 0;
+  for (let i = posicion; i < librosOrdenados.length; i++) {
+    const libro = librosOrdenados[i];
+    if (!libro || typeof libro.isbn !== 'string') {
+      throw new TypeError('cada libro debe tener un ISBN de texto');
+    }
+    comparaciones++;
+    if (libro.isbn !== isbn) break;
+    copias++;
+  }
+  return { copias, comparaciones };
+}
+
+function consultarISBN(librosOrdenados, isbn) {
+  const busqueda = primeraPosicionIsbnConComparaciones(librosOrdenados, isbn);
+  const conteo = contarCopiasISBN(librosOrdenados, isbn, busqueda.posicion);
+  return {
+    posicion: busqueda.posicion,
+    copias: conteo.copias,
+    comparaciones: busqueda.comparaciones + conteo.comparaciones
+  };
 }
 
 module.exports = {
@@ -99,4 +150,7 @@ module.exports = {
   buscarPorAutor,
   buscarPorPalabra,
   buscarPorISBN,
+  primeraPosicionIsbn,
+  contarCopiasISBN,
+  consultarISBN,
 };
