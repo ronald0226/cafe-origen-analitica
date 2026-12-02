@@ -253,3 +253,44 @@ Las pruebas con el catálogo devuelven Filtros + Huila 1 kg (**$97.000**) para $
 
 Si `n` es la cantidad de productos, ordenar cuesta **O(n log n)** y el recorrido de dos punteros **O(n)**; el costo total es **O(n log n)**. La copia ordenada requiere **O(n)** espacio adicional. Si el catálogo ya estuviera ordenado y se evitara copiar/ordenar, el recorrido solo costaría **O(n)**.
 
+## Búsquedas de libros
+
+`buscarPorTitulo(libros, titulo)` normaliza mayúsculas/minúsculas y espacios al inicio y al final, y devuelve el primer libro coincidente junto con `comparaciones`, que cuenta los registros inspeccionados. Si no encuentra título, el libro es `null`. En el peor caso recorre los `n` registros (**O(n)**); si encuentra el título al inicio, termina antes (**O(1)** en el mejor caso). Usa **O(1)** de espacio adicional.
+
+`buscarPorAutor(libros, autor)` recopila en un arreglo todos los libros del autor exacto, por lo que siempre recorre los `n` registros (**O(n)**) y usa **O(m)** espacio para los `m` resultados. No puede detenerse al hallar la primera coincidencia: cualquier libro posterior podría tener el mismo autor y también debe incluirse en la respuesta.
+
+`buscarPorPalabra(libros, palabra)` devuelve todos los libros cuyo título contiene la subcadena buscada, sin distinguir mayúsculas y minúsculas y quitando espacios al inicio y al final del término. Recorre el catálogo completo para no omitir coincidencias posteriores: **O(n)** tiempo y **O(m)** espacio para los `m` resultados.
+
+### Comparaciones de `buscarPorTitulo`
+
+La medición usa catálogos sintéticos con títulos únicos (`Libro 1` a `Libro n`). “Medio” es el índice base cero `Math.floor(n / 2)`. Como la búsqueda termina en la primera coincidencia, las comparaciones dependen de la posición; si no existe, inspecciona el catálogo completo. El promedio supone que el título sí existe y puede estar con igual probabilidad en cualquiera de las `n` posiciones, por lo que el valor esperado es `(n + 1) / 2`.
+
+| Libros (`n`) | Primero (mejor) | Medio | Último | No existe (peor) | Promedio (éxito uniforme) |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 1 | 51 | 100 | 100 | 50,5 |
+| 1.000 | 1 | 501 | 1.000 | 1.000 | 500,5 |
+| 10.000 | 1 | 5.001 | 10.000 | 10.000 | 5.000,5 |
+
+El mejor caso es **O(1)**: una comparación cuando coincide el primer libro. El peor caso es **O(n)**: el libro está al final o no existe. El caso promedio también es **O(n)**, porque `(n + 1) / 2` crece linealmente con el tamaño del catálogo; el promedio de comparaciones no cambia el orden asintótico.
+
+### Traza: búsqueda de “Delirio”
+
+Para que la prueba sea reproducible, la muestra de ocho títulos es: `Alba de invierno`, `La ruta azul`, `Ecos del puerto`, `Delirio`, `Jardín de papel`, `Noche de cobre`, `Mapa sin norte` y `Viento de sal`.
+
+| Comparación | Título inspeccionado | Comparación normalizada | Resultado |
+|---:|---|---|---|
+| 1 | Alba de invierno | `alba de invierno === delirio` | No coincide |
+| 2 | La ruta azul | `la ruta azul === delirio` | No coincide |
+| 3 | Ecos del puerto | `ecos del puerto === delirio` | No coincide |
+| 4 | Delirio | `delirio === delirio` | Coincide; termina |
+
+La función devuelve el libro `Delirio` con **4 comparaciones**; los cuatro títulos restantes no se inspeccionan.
+
+## Catálogo de 10.000 libros e ISBN
+
+`src/catalogo.js` conserva el arreglo de productos de café como exportación principal y añade la colección de libros como propiedades del catálogo, sin cambiar el contrato que usa analítica. `generarLibros()` crea 10.000 libros con ISBN-13 sintéticos, título y autor; `crearCatalogoLibros()` prepara una copia ordenada por ISBN y ofrece búsquedas por título, autor, palabra e ISBN.
+
+La opción `copiasRepetidasISBN` agrega copias adicionales de un mismo libro y conserva su ISBN. Probado con `crearCatalogoLibros(10000, { copiasRepetidasISBN: 2 })`: el catálogo contiene 10.002 registros y tres libros con el ISBN seleccionado. La búsqueda binaria sobre la copia ordenada devuelve un libro cuyo ISBN coincide y que pertenece a ese grupo de tres.
+
+Generar y ordenar los `n` libros cuesta **O(n)** y **O(n log n)**, respectivamente; por tanto, preparar el catálogo cuesta **O(n log n)** y **O(n)** espacio adicional. La búsqueda binaria por ISBN cuesta **O(log n)** en tiempo y **O(1)** en espacio, incluso cuando hay ISBN repetidos; puede devolver cualquiera de las copias coincidentes.
+
