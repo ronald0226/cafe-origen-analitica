@@ -229,3 +229,27 @@ Dejaré `totalCiudadUnaPasada` como la versión recomendada para el motor. Aunqu
 | **10.000** | `~270 ms` | `~1.1 ms` | `~1.3 ms` | La original empieza a pesar mucho; `Set` y `Map` siguen cerca de `1 ms`. |
 | **100.000** | *No medido / No razonable (~27 s)* | `~9.5 ms` | `~11.0 ms` | `Set` y `Map` cumplen sobrados (< 1 s); la original no es viable en producción. |
 
+## Mejor semana de ventas
+
+`mejorSemanaBruta(dias, k)` calcula desde cero la suma de cada bloque consecutivo de `k` totales diarios y conserva el mayor. Su tiempo es **O((n-k+1)k)**, que en el peor caso es **O(nk)** (o **O(n²)** si `k` puede crecer hasta `n`), y su espacio adicional es **O(1)**.
+
+`mejorSemana(dias, k)` calcula una vez la primera ventana y, al avanzar, suma el valor del día que entra y resta el del día que sale. Su tiempo es **O(n)** y su espacio adicional **O(1)**. Ambas funciones devuelven `{ total, diaInicio }`, donde `diaInicio` es la posición del primer día en base 1; si hay empate, devuelven la ventana que inicia primero. `dias` debe ser un arreglo de totales numéricos finitos y `k` un entero entre 1 y su longitud.
+
+## Par de productos más cercano al presupuesto
+
+`parMasCercano(precios, presupuesto)` ordena una copia de los productos por precio y recorre el arreglo ordenado con punteros desde ambos extremos. Para un presupuesto de **$100.000**, la traza es:
+
+| Paso | Izquierda | Derecha | Suma | Acción |
+|---:|---|---|---:|---|
+| 1 | Filtros ($18.000) | Molino ($120.000) | $138.000 | Supera el presupuesto; mover derecha |
+| 2 | Filtros ($18.000) | Prensa ($95.000) | $113.000 | Supera el presupuesto; mover derecha |
+| 3 | Filtros ($18.000) | Huila 1 kg ($79.000) | $97.000 | Guardar mejor par; mover izquierda |
+| 4 | Nariño ($26.000) | Huila 1 kg ($79.000) | $105.000 | Supera el presupuesto; mover derecha |
+| 5 | Nariño ($26.000) | Sierra ($45.000) | $71.000 | Mover izquierda |
+| 6 | Taza ($35.000) | Sierra ($45.000) | $80.000 | Mover izquierda |
+| 7 | Huila 500 g ($42.000) | Sierra ($45.000) | $87.000 | Mover izquierda; termina |
+
+Las pruebas con el catálogo devuelven Filtros + Huila 1 kg (**$97.000**) para $100.000, Sierra + Prensa (**$140.000**) para $140.000 y `null` para $40.000 (no existe un par que no exceda ese monto). La función no modifica el catálogo recibido.
+
+Si `n` es la cantidad de productos, ordenar cuesta **O(n log n)** y el recorrido de dos punteros **O(n)**; el costo total es **O(n log n)**. La copia ordenada requiere **O(n)** espacio adicional. Si el catálogo ya estuviera ordenado y se evitara copiar/ordenar, el recorrido solo costaría **O(n)**.
+

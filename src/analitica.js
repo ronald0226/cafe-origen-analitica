@@ -151,7 +151,7 @@ function comboRegaloOptimizado (catalogo, valor) {
   if (!Array.isArray(catalogo) || typeof valor !== "number") {
     return null;
   }
-  const preciosVistos = new map (); 
+  const preciosVistos = new Map();
   for (let i = 0; i < catalogo.length; i++) {
     const item = catalogo[i];
     if (!item || typeof item.precio !== "number") continue;
@@ -168,6 +168,44 @@ function comboRegaloOptimizado (catalogo, valor) {
     }
   }
   return null;
+}
+function parMasCercano(precios, presupuesto) {
+  if (!Array.isArray(precios)) {
+    throw new TypeError("precios debe ser un arreglo de productos");
+  }
+  if (!Number.isFinite(presupuesto)) {
+    throw new TypeError("presupuesto debe ser un número finito");
+  }
+  for (const producto of precios) {
+    if (
+      !producto ||
+      typeof producto.producto !== "string" ||
+      !Number.isFinite(producto.precio)
+    ) {
+      throw new TypeError("cada producto debe tener nombre y precio numérico finito");
+    }
+  }
+  if (precios.length < 2) return null;
+
+  const ordenados = precios.slice().sort((a, b) => a.precio - b.precio);
+  let izquierda = 0;
+  let derecha = ordenados.length - 1;
+  let mejorPar = null;
+  let mejorSuma = -Infinity;
+
+  while (izquierda < derecha) {
+    const suma = ordenados[izquierda].precio + ordenados[derecha].precio;
+    if (suma > presupuesto) {
+      derecha--;
+    } else {
+      if (suma > mejorSuma) {
+        mejorSuma = suma;
+        mejorPar = [ordenados[izquierda], ordenados[derecha]];
+      }
+      izquierda++;
+    }
+  }
+  return mejorPar;
 }
 const catalogo = require ('./catalogo.js');
 function probarMontosRegalo(fnBuscar, listaProductos) {
@@ -222,6 +260,64 @@ function productoEstrellaPorCiudad(ventas) {
   }
   return estrellaPorCiudad
 }
+
+function mejorSemanaBruta(dias, k) {
+  if (!Array.isArray(dias)) {
+    throw new TypeError("dias debe ser un arreglo de totales diarios");
+  }
+  if (!Number.isInteger(k) || k <= 0 || k > dias.length) {
+    throw new RangeError("k debe ser un entero entre 1 y la cantidad de días");
+  }
+
+  let mejorTotal = -Infinity;
+  let diaInicio = 0;
+  for (let inicio = 0; inicio <= dias.length - k; inicio++) {
+    let total = 0;
+    for (let i = inicio; i < inicio + k; i++) {
+      if (typeof dias[i] !== "number" || !Number.isFinite(dias[i])) {
+        throw new TypeError("cada día debe tener un total numérico finito");
+      }
+      total += dias[i];
+    }
+    if (total > mejorTotal) {
+      mejorTotal = total;
+      diaInicio = inicio;
+    }
+  }
+  return { total: mejorTotal, diaInicio: diaInicio + 1 };
+}
+
+function mejorSemana(dias, k) {
+  if (!Array.isArray(dias)) {
+    throw new TypeError("dias debe ser un arreglo de totales diarios");
+  }
+  if (!Number.isInteger(k) || k <= 0 || k > dias.length) {
+    throw new RangeError("k debe ser un entero entre 1 y la cantidad de días");
+  }
+
+  let totalVentana = 0;
+  for (let i = 0; i < k; i++) {
+    if (typeof dias[i] !== "number" || !Number.isFinite(dias[i])) {
+      throw new TypeError("cada día debe tener un total numérico finito");
+    }
+    totalVentana += dias[i];
+  }
+
+  let mejorTotal = totalVentana;
+  let diaInicio = 0;
+  for (let fin = k; fin < dias.length; fin++) {
+    if (typeof dias[fin] !== "number" || !Number.isFinite(dias[fin])) {
+      throw new TypeError("cada día debe tener un total numérico finito");
+    }
+    totalVentana += dias[fin] - dias[fin - k];
+    if (totalVentana > mejorTotal) {
+      mejorTotal = totalVentana;
+      diaInicio = fin - k + 1;
+    }
+  }
+  return { total: mejorTotal, diaInicio: diaInicio + 1 };
+}
+
 module.exports = {
   totalVendidoM,
   ventasDelDia,
@@ -229,4 +325,7 @@ module.exports = {
   topProductosPorValor,
   totalCiudadCadena,
   totalCiudadUnaPasada,
+  mejorSemanaBruta,
+  mejorSemana,
+  parMasCercano,
 };
