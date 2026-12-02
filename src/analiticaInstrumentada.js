@@ -42,9 +42,24 @@ function totalPorCiudadInstrumentado(ventas, contador) {
         }
     return Array.from(acumuladorCiudades.values());
 }
+function primerClienteUnico(ventas) {
+    const conteoPorCliente = new Map();
+    for (let i = 0; i < ventas.length; i++) {
+        const cliente = ventas[i].cliente;
+        conteoPorCliente.set(cliente, (conteoPorCliente.get(cliente) || 0) + 1);
+    }
+    for (let i = 0; i < ventas.length; i++) {
+        const cliente = ventas[i].cliente;
+        if (conteoPorCliente.get(cliente) === 1) {
+            return cliente;
+        }
+    }
+    return null;
+}
 module.exports = {
     totalVendidoInstrumentado,
     primeraVentaInstrumentada,
     ventaMayorInstrumentada,
-    totalPorCiudadInstrumentado
+    totalPorCiudadInstrumentado,
+    primerClienteUnico
 };

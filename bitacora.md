@@ -97,6 +97,8 @@ Se compararon los contadores de operaciones y comparaciones para arreglos de 100
 
 Al multiplicar `n` por 10, `primeraVentaInstrumentada` mantiene 1 operación; el total vendido y el agrupamiento por ciudad multiplican sus conteos por 10. `ventaMayorInstrumentada` pasa de 198 a 1.998 en el primer salto (aproximadamente 10,1 veces) y luego también crece aproximadamente 10 veces; su cuenta es `2 * (n - 1)`. Esto coincide con las predicciones. Ninguna función medida presenta crecimiento O(n²): el código no contiene ciclos anidados sobre las ventas.
 
+Las tres funciones de recorrido principal tienen estas complejidades temporales y espaciales: `totalVendidoInstrumentado`, **O(n)** / **O(1)**; `ventaMayorInstrumentada`, **O(n)** / **O(1)**; y `totalPorCiudadInstrumentado`, **O(n)** promedio / **O(u)**, donde `u` es la cantidad de ciudades distintas.
+
 ## Clientes recurrentes
 
 La función `clientesRecurrentes(ventas)` en `src/analitica.js` devuelve los identificadores de cliente que aparecen en más de una venta. Compara cada pareja de registros una sola vez (índices `i < j`) y agrega a un conjunto el cliente de las parejas iguales, evitando devolver el mismo cliente más de una vez.
@@ -173,6 +175,7 @@ Se considera memoria adicional, sin contar el arreglo `ventas` que recibe cada f
 | `primeraVentaInstrumentada` | **O(1)** | Devuelve una referencia a una venta, sin crear una colección. |
 | `ventaMayorInstrumentada` | **O(1)** | Mantiene la referencia a la venta mayor y valores temporales escalares. |
 | `totalPorCiudadInstrumentado` | **O(n)** en el peor caso | El `Map` guarda un registro por ciudad distinta y `Array.from` crea otro arreglo con esos registros: **O(u)**, donde `u <= n`. |
+| `primerClienteUnico` | **O(u)** | Cuenta clientes en un `Map` durante el primer recorrido y busca el primero único en el segundo; su tiempo es **O(n)** promedio. |
 | `generarVentasNo` | **O(n)** | Construye y devuelve un arreglo con `n` ventas. |
 
 `totalPorCiudadInstrumentado` y `topProductosPorValor` no usan espacio constante en el caso general: sus mapas y arreglos pueden crecer con los valores distintos presentes en los datos. Si el dominio está acotado (por ejemplo, el generador siempre usa exactamente cinco ciudades o cinco productos), el espacio de esas colecciones es **O(1)** respecto de `n`; sin esa garantía, su clasificación de peor caso es **O(n)**.
