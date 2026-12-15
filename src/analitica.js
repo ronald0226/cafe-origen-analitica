@@ -1,26 +1,35 @@
-  const ventas = require('./datos.js');
-  const totalVendidoM = ventas.reduce(
-    (acumulador, venta) => acumulador + venta.precio * venta.cantidad,
-    0
-  );
-  console.log("total vendido ($): " + totalVendidoM);
+const ventasDiaUno = require('./datos.js');
+const totalVendidoM = ventasDiaUno.reduce(
+  (acumulador, venta) => acumulador + venta.precio * venta.cantidad,
+  0
+);
   function ventasDelDia(ventas, fechaBuscada) {
     return ventas.filter(venta => venta.fecha === fechaBuscada);
   }
-  function clientesRecurrentes(ventas, contador = { comparaciones: 0 }) {
-    const recurrentes = new Set();
+function clientesRecurrentesOriginal(ventas, contador = { comparaciones: 0 }) {
+  if (!Array.isArray(ventas)) return [];
+  const recurrentes = new Set();
 
-    for (let i = 0; i < ventas.length; i++) {
-      for (let j = i + 1; j < ventas.length; j++) {
-        contador.comparaciones++;
-        if (ventas[i].cliente === ventas[j].cliente) {
-          recurrentes.add(ventas[i].cliente);
-        }
+  for (let i = 0; i < ventas.length; i++) {
+    for (let j = i + 1; j < ventas.length; j++) {
+      contador.comparaciones++;
+      const cliente = ventas[i]?.cliente;
+      if (
+        typeof cliente === 'string' &&
+        cliente.trim() &&
+        cliente === ventas[j]?.cliente
+      ) {
+        recurrentes.add(cliente);
       }
     }
-
-    return Array.from(recurrentes);
   }
+
+  return Array.from(recurrentes);
+}
+
+function clientesRecurrentes(ventas, contador) {
+  return clientesRecurrentesOriginal(ventas, contador);
+}
   function topProductosPorValor(ventas, k) {
     const valorPorProducto = new Map();
 
@@ -70,64 +79,53 @@
     }
     return total;
   }
-  function clientesRecurrentesOptimizada (ventas) {
-    if (!Array.isArray(ventas)) return [];
-    const conteoPorCliente = new map ();
-    const recurrentes = [];
-    for (let i = 0; i < ventas.length; i++) {
-      const rawCliente = ventas[i]?.cliente;
-      if (typeof rawCliente !== "string") continue;
-      const cliente = rawCliente.trim().toLowerCase();
-      if (!cliente) continue;
-      const comprasPrevias = conteoPorCliente.get(cliente) || 0;
-      const totalCompras = comprasPrevias + 1;
-      conteoPorCliente.set(cliente, totalCompras);
-      if (totalCompras === 2) {
-        recurrentes.push(cliente);
-      }
-    }
-    return recurrentes;
+function clientesRecurrentesSet(ventas) {
+  if (!Array.isArray(ventas)) return [];
+  const vistos = new Set();
+  const recurrentes = new Set();
+  const nombreOriginal = new Map();
+
+  for (const venta of ventas) {
+    const rawCliente = venta?.cliente;
+    if (typeof rawCliente !== 'string' || !rawCliente.trim()) continue;
+    const clave = rawCliente.trim().toLocaleLowerCase('es');
+    if (!nombreOriginal.has(clave)) nombreOriginal.set(clave, rawCliente.trim());
+    if (vistos.has(clave)) recurrentes.add(clave);
+    else vistos.add(clave);
   }
-  function clientesRecurrentesSet(ventas) {
-    if (!Array.isArray(ventas)) return [];
-    const vistos = new set ();
-    const recurrentes = new set ();
-    for (let i = 0; i < ventas.length; i++) {
-      const rawCliente = ventas[i]?.cliente;
-      if (typeof rawCliente !== "string") continue;
-      const cliente = rawCliente.trim().toLowerCase();
-      if (!cliente) continue;
-      if (vistos.has(cliente)) {
-        recurrentes.add(cliente);
-      } else {
-        vistos.add(cliente);
-      }
-    }
-    return Array.from(recurrentes);
+
+  return Array.from(recurrentes, clave => nombreOriginal.get(clave));
+}
+
+function comprasPorCliente(ventas) {
+  const conteos = new Map();
+  if (!Array.isArray(ventas)) return conteos;
+
+  for (const venta of ventas) {
+    const rawCliente = venta?.cliente;
+    if (typeof rawCliente !== 'string' || !rawCliente.trim()) continue;
+    const clave = rawCliente.trim().toLocaleLowerCase('es');
+    const conteo = conteos.get(clave) || { nombre: rawCliente.trim(), cantidad: 0 };
+    conteo.cantidad++;
+    conteos.set(clave, conteo);
   }
-  function comprasPorCliente(ventas) {
-    const conteo = new map();
-    if (!Array.isArray(ventas)) return conteo;
-    for (let i = 0; i < ventas.length; i++) {
-      const rawCliente = ventas[i]?.cliente;
-      if (typeof rawCliente !== "string") continue;
-      const cliente =rawCliente.trim().toLowerCase();
-      if (!cliente) continue;
-      const cantidadActual = conteo.get(cliente) || 0;
-      conteo.set(cliente, cantidadActual + 1);
-    }
-    return conteo;
-  }
-  function recurrentesDesdeCompras (ventas) {
-    const mapaCompras = comprasPorcliente (ventas);
-    const recurrentes = [];
-    for (const [cliente, totalcompras] of mapaCompras.entries()) {
-      if (totalCompras >= 2) {
-        recurrentes.push(cliente);
-      }
-    }
-    return recurrentes;
-  }
+
+  return conteos;
+}
+
+function clientesRecurrentesMap(ventas) {
+  return Array.from(comprasPorCliente(ventas).values())
+    .filter(({ cantidad }) => cantidad > 1)
+    .map(({ nombre }) => nombre);
+}
+
+function clientesRecurrentesOptimizada(ventas) {
+  return clientesRecurrentesMap(ventas);
+}
+
+function recurrentesDesdeCompras(ventas) {
+  return clientesRecurrentesMap(ventas);
+}
   function comboRegalo(catalogo, valor) {
     if (!Array.isArray(catalogo) || typeof valor !== "number") {
       return null;
@@ -207,30 +205,10 @@
     }
     return mejorPar;
   }
-  const catalogo = require ('./catalogo.js');
-  function probarMontosRegalo(fnBuscar, listaProductos) {
-    const montosPrueba = [
-      { etiqueta: 'Tarjeta $87.000', valor: 87000 },
-      { etiqueta: 'Combo $61.000', valor: 61000 },
-      { etiqueta: 'Sin combinacion ($500.000)', valor: 500000 }
-    ];
-    for (let i = 0; i < montosPrueba.length; i++) {
-      const caso = montosPrueba[i];
-      const par = fnBuscar(listaProductos, caso.valor);
-      if (par) {
-        const [prod1, prod2] = par;
-        console.log(`${caso.etiqueta}: ${prod1.producto} ($${prod1.precio}) + ${prod2.producto} ($${prod2.precio})`)
-      } else {
-        console.log(`${caso.etiqueta}: null (sin combinación posible)`);
-      }
-    }
-  }
-  probarMontosRegalo(comboRegaloOptimizado, catalogo);
-
   function productoEstrellaPorCiudad(ventas) {
     const estrellaPorCiudad = {};
     if (!Array.isArray(ventas)) return estrellaPorCiudad;
-    const conteosPorCiudad = new map ();
+    const conteosPorCiudad = new Map();
     for (let i = 0; i < ventas.length; i++) {
       const venta = ventas[i];
       if (!venta) continue;
@@ -238,7 +216,7 @@
       const producto = typeof venta.producto === "string" ? venta.producto.trim() : "";
       if (!ciudad || !producto) continue;
       if (!conteosPorCiudad.has(ciudad)) {
-        conteosPorCiudad.set(ciudad, new map());
+        conteosPorCiudad.set(ciudad, new Map());
       }
       const mapaProductos = conteosPorCiudad.get(ciudad);
       const aparicionesActuales = mapaProductos.get (producto) || 0;
@@ -261,6 +239,33 @@
     return estrellaPorCiudad
   }
 
+  function primerClienteUnico(ventas) {
+    if (!Array.isArray(ventas)) return null;
+    const frecuenciaClientes = new map ();
+
+    for (let i = 0; i < ventas.length; i++) {
+      const venta = ventas[i];
+      if (!venta || typeof venta.cliente !== "sting") continue;
+
+      const cliente = venta.cliente.trim();
+      if (!cliente) continue;
+
+      const conteoPrevio = frecuenciaClientes.get(cliente) || 0;
+      frecuenciaClientes.set(cliente, conteoPrevio + 1);
+    }
+    for (let i = 0; i < ventas.length; i++) {
+      const venta = ventas[i];
+      if (!venta || typeof venta.cliente !== "sting") continue;
+
+      const cliente = venta.cliente.trim();
+      if (!cliente) continue;
+
+      if (frecuenciaClientes.get(cliente) === 1) {
+        return cliente;
+      }
+    }
+    return null;
+  }
   function mejorSemanaBruta(dias, k) {
     if (!Array.isArray(dias)) {
       throw new TypeError("dias debe ser un arreglo de totales diarios");
@@ -322,10 +327,23 @@
     totalVendidoM,
     ventasDelDia,
     clientesRecurrentes,
+    clientesRecurrentesOriginal,
+    clientesRecurrentesSet,
+    clientesRecurrentesMap,
+    clientesRecurrentesOptimizada,
+    comprasPorCliente,
+    recurrentesDesdeCompras,
     topProductosPorValor,
     totalCiudadCadena,
     totalCiudadUnaPasada,
+    productoEstrellaPorCiudad,
+    comboRegalo,
+    comboRegaloOptimizado,
     mejorSemanaBruta,
     mejorSemana,
     parMasCercano,
   };
+
+if (require.main === module) {
+  console.log(`Total vendido ($): ${totalVendidoM}`);
+}

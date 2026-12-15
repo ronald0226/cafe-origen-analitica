@@ -126,9 +126,19 @@ La traza realiza 10 comparaciones y devuelve `["C01", "C02"]`. Para `n` ventas s
 
 ### Costo oculto de `recurrentes.includes`
 
-Si se guarda el resultado en un arreglo `recurrentes` y, para cada venta, se consulta `recurrentes.includes(cliente)`, esa búsqueda recorre el arreglo elemento por elemento hasta encontrar el cliente o llegar al final. En el peor caso, cuando el cliente no está en el arreglo, una llamada puede hacer hasta `r` comparaciones, donde `r` es la cantidad de clientes ya guardados (y puede crecer hasta `n`). Repetir esa búsqueda para las `n` ventas puede sumar `1 + 2 + ... + (n - 1) = n(n - 1) / 2` comparaciones: O(n²), aunque el código tenga un solo ciclo visible. Por eso, reemplazar un ciclo anidado por `includes` no garantiza complejidad lineal.
+`Array.prototype.includes` busca elemento por elemento y, en el peor caso, puede revisar los `r` clientes ya guardados. Si se llama una vez por cada una de las `n` ventas para evitar duplicados, el costo de esas búsquedas puede sumar `1 + 2 + ... + (n - 1)`, es decir, O(n²), aunque solo haya un ciclo visible. Si, además, `includes` se ejecuta dentro del ciclo anidado de comparación por parejas, puede añadirse un factor de hasta O(n), elevando ese enfoque a O(n³) en el peor caso.
 
-La implementación actual de `clientesRecurrentes` usa un `Set`, no `recurrentes.includes`; así evita esa búsqueda lineal de pertenencia. Sin embargo, compara cada pareja de ventas, por lo que su complejidad sigue siendo O(n²) debido al ciclo anidado.
+La implementación actual de `clientesRecurrentes` usa un `Set` y `Set.add`, no `recurrentes.includes`. Así evita la búsqueda lineal de pertenencia; suponiendo inserciones de costo promedio constante, el trabajo total sigue siendo O(n²), dominado por las comparaciones entre parejas.
+
+### Complejidad de las tres implementaciones
+
+| Función | Complejidad esperada/promedio | Justificación |
+|---|---|---|
+| `clientesRecurrentesOriginal` | O(n²) | Compara cada venta con las que siguen. El número de comparaciones es `n(n - 1) / 2`. |
+| `clientesRecurrentesSet` | O(n) | Recorre las ventas una vez y usa búsquedas e inserciones promedio O(1) en conjuntos y mapas para registrar clientes vistos y recurrentes. |
+| `clientesRecurrentesMap` | O(n) | `comprasPorCliente` recorre las ventas una vez y luego filtra los clientes únicos, cuyo número no supera `n`; las operaciones promedio de `Map` son O(1). |
+
+Las clasificaciones lineales de `Set` y `Map` suponen el costo promedio esperado de sus operaciones de dispersión. La variante original sigue siendo cuadrática aun cuando almacena los resultados en un `Set`, porque el costo dominante proviene de comparar todas las parejas. Por eso, al duplicar `n`, se espera que la original se acerque a cuatro veces el trabajo, mientras que las variantes con `Set` y `Map` se acerquen a dos veces.
 
 Al observar la tabla de tiempos, cuando `n` se duplica, el tiempo de ejecución tiende a cuadruplicarse (o a multiplicarse por un factor cercano a 4).
 
@@ -147,6 +157,6 @@ Al observar la tabla de tiempos, cuando `n` se duplica, el tiempo de ejecución 
 
 Procesar un millón de registros con ciclos anidados de complejidad O(n²) podría tomar cerca de 45 minutos según esta estimación. Por ello, para ese volumen conviene una solución de complejidad lineal O(n).
 
-## Conclusión para la gerente
+## Conclusión para la gerencia
 
-El reporte se vuelve lento cuando aumentan las ventas porque, para encontrar clientes recurrentes, el sistema compara cada venta con muchas otras. Al crecer la cantidad de registros, esas revisiones aumentan mucho más rápido que las ventas: si se duplica el volumen, el tiempo puede acercarse a cuatro veces más. Para mantener el reporte ágil a medida que crece el negocio, conviene cambiar esa búsqueda por un método que revise cada venta una sola vez.
+El reporte tarda más a medida que aumenta la cantidad de ventas. Comparar las ventas por parejas hace que, al duplicar el volumen, el tiempo pueda acercarse a cuatro veces el original. Un arreglo y `includes` también puede esconder un recorrido adicional y llegar a O(n²) incluso con un solo ciclo visible. La implementación actual usa un `Set` para evitar esa búsqueda lineal, aunque las comparaciones por parejas mantienen la complejidad global en O(n²). Para mejorarla, convendría identificar clientes repetidos en una sola pasada usando un conjunto de clientes vistos y otro de recurrentes.

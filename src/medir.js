@@ -1,92 +1,120 @@
-        const { generarVentasNo } = require('./generador');
-        const {
-            totalVendidoInstrumentado,
-            primeraVentaInstrumentada,
-            ventaMayorInstrumentada,
-            totalPorCiudadInstrumentado
-        } = require('./analiticaInstrumentada');
-        const { clientesRecurrentes } = require('./analitica');
-        const { performance } = require('node:perf_hooks');
-        const resultadosTabla = [];
-        for (const n of tamanos) {
-            const ventas = generarVentasNo(n);
-            const contadorTotal = { operaciones: 0, comparaciones: 0 }; totalVendidoInstrumentado(ventas, contadorTotal);
-            const contadorPrimera = { operaciones: 0, comparaciones: 0 }; primeraVentaInstrumentada(ventas, contadorPrimera);
-            const contadorMayor = { operaciones: 0, comparaciones: 0 }; ventaMayorInstrumentada(ventas, contadorMayor);
-            const contadorCiudades = { operaciones: 0, comparaciones: 0 }; totalPorCiudadInstrumentado(ventas, contadorCiudades);
-            resultadosTabla.push({
-                n: n,
-                totalVendido_ops: contadorTotal.operaciones + contadorTotal.comparaciones,
-                primeraVenta_ops: contadorPrimera.operaciones + contadorPrimera.comparaciones,
-                ventaMayor_ops: contadorMayor.operaciones + contadorMayor.comparaciones,
-                totalPorCiudad_ops: contadorCiudades.operaciones + contadorCiudades.comparaciones
-            });
-        }
-        const tamanosTiempos = [1000, 2000, 4000, 8000, 16000];
-        const resultadosTiempos = [];
-        console.log("=== INICIANDO CRONOMETRAJE PARA CLIENTES RECURRENTES ===")
-        for (const n of tamanosTiempos) {
-            const ventas = generarVentasNo(n);
-            const inicio = performance.now();
-            clientesRecurrentes(ventas);
-            const fin = performance.now();
-            resultadosTiempos.push({
-                'Tamaño (n)': n,
-                'Tiempo (ms)': `${(fin - inicio).toFixed(2)} ms`
-            });
-        }
-        const { totalCiudadCadena, totalCiudadUnaPasada } = require('./analitica');
-        const ventas10k = generarVentasNo (10000);
-        const ciudadPrueba = 'Medellin';
-        const resultadoCadena = totalCiudadCadena (ventas10k, ciudadPrueba);
-        const resultadoUnaPasada = totalCiudadUnaPasada (ventas10k, ciudadPrueba);
-        const sonIguales = resultadoCadena === resultadoUnaPasada;
-        const { performance } = require ('perf_hooks');
-        const generarVentas = require ('./generador');
-        const {
-            clientesRecurrentesOriginal,
-            clientesRecurrentesSet,
-            clientesRecurrentesMap
-        } = require('./analitica');
-        function medirEjecucion(fn, datos) {
-            const inicio = performance.now();
-            const resultado = fn(datos);
-            const fin = performance.now();
-            return {
-                ms: Number((fin - inicio).toFixed(2)),
-                cantidad: resultado.length
-            };
-        }
-        const tamanos = [1000, 10000, 100000];
-        for (let i = 0; i < tamanos.length; i++) {
-            const n = tamanos [i];
-            const dataset = generarVentas(n);
-            const medSet = medirEjecucion(clientesRecurrentesSet, dataset);
-        }
-        for (let i = 0; i < tamanos.length; i++) {
-            const n = tamanos[i];
-            const loteVentas = generarVentasNo(n);
-            const resSet =medirRecurrentes (analiticaRecurrentes.clientesRecurrentesSet, loteVentas);
-            const resMap = medirRecurrentes(analiticaRecurrentes.clientesRecurrentesMap, loteVentas);
-            let resOriginalTexto = "omitida (>10.000 no razonable)";
-            if (n <= 10000) {
-                const resOrig = medirRecurrentes(analiticaRecurrentes.clientesRecurrentesOriginal, loteVentas);
-                resOriginalTexto = `${resOrig.ms} ms (${resOrig.totalRecurrentes})`;
-            }
-            console.log(`Escala n = ${n}`);
-            console.log(`  Original: ${resOriginalTexto}`);
-            console.log(`  Set:      ${resSet.ms} ms (${resSet.totalRecurrentes})`);
-            console.log(`  Map:      ${resMap.ms} ms (${resMap.totalRecurrentes})`);
-        }
-        console.log('=== COMPROBACIÓN CON 10.000 VENTAS ===');
-        console.log(`ciudad evaluada: ${ciudadPrueba}`);
-        console.log(`totalCiudadCadena: ${resultadoCadena}`);
-        console.log(`totalCiudadUnaPasada: ${resultadoUnaPasada}`);
-        console.log(`¿coinciden exactamente?: ${sonIguales}`);
-        if (!sonIguales) {
-            console.warn('¡Atencion! Hay diferencia entre ambos resultados. Revise los campos del objeto venta (ej. total, precio, cantidad o ciudad).');
-        }
-        console.log("\n=== BENCHMARK DE ESCALABILIDAD: OPERACIONES POR FUNCION ===");
-        console.table(resultadosTabla);
-        console.log("\n=== TABLA DE TIEMPOS: CLIENTES RECURRENTES O(n²) ===");
-        console.table(resultadosTiempos);
+const { performance } = require('node:perf_hooks');
+const { generarVentasNo } = require('./generador');
+const {
+  totalVendidoInstrumentado,
+  primeraVentaInstrumentada,
+  ventaMayorInstrumentada,
+  totalPorCiudadInstrumentado
+} = require('./analiticaInstrumentada');
+const {
+  clientesRecurrentes,
+  clientesRecurrentesOriginal,
+  clientesRecurrentesSet,
+  clientesRecurrentesMap,
+  totalCiudadCadena,
+  totalCiudadUnaPasada
+} = require('./analitica');
+
+function medirTiempo(funcion, datos) {
+  const inicio = performance.now();
+  const resultado = funcion(datos);
+  return {
+    resultado,
+    milisegundos: performance.now() - inicio
+  };
+}
+
+function medirOperaciones(tamanos) {
+  const resultados = [];
+
+  for (const n of tamanos) {
+    const ventas = generarVentasNo(n);
+    const contadores = {
+      total: { operaciones: 0, comparaciones: 0 },
+      primera: { operaciones: 0, comparaciones: 0 },
+      mayor: { operaciones: 0, comparaciones: 0 },
+      ciudades: { operaciones: 0, comparaciones: 0 }
+    };
+
+    totalVendidoInstrumentado(ventas, contadores.total);
+    primeraVentaInstrumentada(ventas, contadores.primera);
+    ventaMayorInstrumentada(ventas, contadores.mayor);
+    totalPorCiudadInstrumentado(ventas, contadores.ciudades);
+
+    resultados.push({
+      n,
+      totalVendido: contadores.total.operaciones + contadores.total.comparaciones,
+      primeraVenta: contadores.primera.operaciones + contadores.primera.comparaciones,
+      ventaMayor: contadores.mayor.operaciones + contadores.mayor.comparaciones,
+      totalPorCiudad: contadores.ciudades.operaciones + contadores.ciudades.comparaciones
+    });
+  }
+
+  return resultados;
+}
+
+function medirClientesRecurrentes(tamanos) {
+  const resultados = [];
+
+  for (const n of tamanos) {
+    const ventas = generarVentasNo(n);
+    const set = medirTiempo(clientesRecurrentesSet, ventas);
+    const map = medirTiempo(clientesRecurrentesMap, ventas);
+    const clientesSet = [...set.resultado].sort();
+    const clientesMap = [...map.resultado].sort();
+    if (JSON.stringify(clientesSet) !== JSON.stringify(clientesMap)) {
+      throw new Error(`Las variantes Set y Map no coinciden para n = ${n}.`);
+    }
+    let originalMs = 'omitida para n > 10.000';
+
+    if (n <= 10000) {
+      originalMs = `${medirTiempo(clientesRecurrentesOriginal, ventas).milisegundos.toFixed(2)} ms`;
+    }
+
+    resultados.push({
+      n,
+      original: originalMs,
+      set: `${set.milisegundos.toFixed(2)} ms`,
+      map: `${map.milisegundos.toFixed(2)} ms`,
+      recurrentesSet: set.resultado.length,
+      recurrentesMap: map.resultado.length
+    });
+  }
+
+  return resultados;
+}
+
+function verificarTotalesPorCiudad() {
+  const ventas = generarVentasNo(10000);
+  const ciudad = 'Medellin';
+  const totalConMetodos = totalCiudadCadena(ventas, ciudad);
+  const totalEnUnaPasada = totalCiudadUnaPasada(ventas, ciudad);
+
+  return {
+    ciudad,
+    totalConMetodos,
+    totalEnUnaPasada,
+    coinciden: totalConMetodos === totalEnUnaPasada
+  };
+}
+
+console.log('=== BENCHMARK DE OPERACIONES ===');
+console.table(medirOperaciones([100, 1000, 10000, 100000]));
+
+console.log('=== TIEMPO DE BÚSQUEDA DE CLIENTES RECURRENTES ===');
+console.table(medirClientesRecurrentes([1000, 2000, 4000, 8000, 10000, 100000]));
+
+console.log('=== COMPARACIÓN DE TOTALES POR CIUDAD ===');
+const comparacionCiudad = verificarTotalesPorCiudad();
+console.table([comparacionCiudad]);
+if (!comparacionCiudad.coinciden) {
+  throw new Error('Los métodos de total por ciudad devolvieron resultados distintos.');
+}
+
+const ventasDiaUno = require('./datos');
+const clientesEsperadosDiaUno = ['C01', 'C02', 'C03'];
+const clientesActualesDiaUno = clientesRecurrentes(ventasDiaUno);
+if (JSON.stringify(clientesActualesDiaUno) !== JSON.stringify(clientesEsperadosDiaUno)) {
+  throw new Error(`Clientes recurrentes inesperados para el Día 1: ${clientesActualesDiaUno}`);
+}
+console.log('Clientes recurrentes del Día 1: OK');

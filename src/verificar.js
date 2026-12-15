@@ -13,7 +13,7 @@ const totalVendidoMetodos = ventas.reduce(
 console.log(
   `Total vendido: ${totalVendidoCiclo === totalVendidoMetodos ? 'OK' : 'DIFERENTE'}`
 );
-const generarVentas = requiere('./generador');
+const { generarVentasNo } = require('./generador');
 const {
   clientesRecurrentesOriginal,
   clientesRecurrentesSet,
@@ -28,8 +28,11 @@ function verificarRecurrentes (etiqueta,datos) {
   const conMap = ordenarRecurrentes(clientesRecurrentesMap(datos));
   const okSet = JSON.stringify(orig) === JSON.stringify(conSet);
   const okMap = JSON.stringify(orig) === JSON.stringify(conMap);
-  console.log('${etiqueta} -> Set OK: ${okSet} | Map OK: ${okMap}')
+  console.log(`${etiqueta} -> Set OK: ${okSet} | Map OK: ${okMap}`);
+  if (!okSet || !okMap) {
+    throw new Error(`Las implementaciones de clientes recurrentes difieren en ${etiqueta}.`);
+  }
 }
-verificarRecurrentes("Dia 1", ventas);
-const ventas5000 = generarVentas(5000);
+verificarRecurrentes("Día 1", ventas);
+const ventas5000 = generarVentasNo(5000);
 verificarRecurrentes("5.000 ventas", ventas5000);
