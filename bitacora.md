@@ -160,3 +160,68 @@ Procesar un millón de registros con ciclos anidados de complejidad O(n²) podr�
 ## Conclusión para la gerencia
 
 El reporte tarda más a medida que aumenta la cantidad de ventas. Comparar las ventas por parejas hace que, al duplicar el volumen, el tiempo pueda acercarse a cuatro veces el original. Un arreglo y `includes` también puede esconder un recorrido adicional y llegar a O(n²) incluso con un solo ciclo visible. La implementación actual usa un `Set` para evitar esa búsqueda lineal, aunque las comparaciones por parejas mantienen la complejidad global en O(n²). Para mejorarla, convendría identificar clientes repetidos en una sola pasada usando un conjunto de clientes vistos y otro de recurrentes.
+
+## Complejidad de `mejorSemanaBruta(dias, k)`
+
+- **Complejidad temporal — $O(n \cdot k)$:**
+  Hay `n - k + 1` bloques posibles y, para cada uno, el ciclo interno suma `k` elementos desde cero. Si `k` es pequeño y constante respecto a `n`, se comporta de forma lineal $O(n)$; si `k` crece en proporción a `n` (por ejemplo $k \approx \frac{n}{2}$), se aproxima a $O(n^2)$.
+
+- **Complejidad espacial — $O(k)$:**
+  Las variables de control (`i`, `j`, `sumaActual`, `mejorSuma`, `mejorInicio`) usan espacio constante $O(1)$, pero `dias.slice(mejorInicio, mejorInicio + k)` crea un arreglo de `k` elementos, lo que deja el espacio auxiliar en $O(k)$ (o $O(1)$ si solo devuelves índices y suma).
+
+## Comparación de ventanas: septiembre y datos aleatorios
+
+Se compararon `mejorSemanaBruta` y `mejorSemana` con un tamaño de ventana `k = 3`. Los totales diarios de septiembre se calcularon sumando `precio * cantidad` por fecha para los registros disponibles del 1 al 6 de septiembre:
+
+`Día:    1       2       3       4       5       6`
+
+`Total:  110.000 137.000 187.000 120.000 258.000 173.000`
+
+Las tres primeras posiciones de la ventana son:
+
+```text
+Posición 1: [110.000, 137.000, 187.000] -> 434.000
+                     └───────────┘
+Posición 2:          [137.000, 187.000, 120.000] -> 444.000
+                              └───────────┘
+Posición 3:                   [187.000, 120.000, 258.000] -> 565.000
+                                       └───────────┘
+```
+
+Ambas versiones coinciden: la mejor ventana empieza en el día 3 (índice inicial 2, base cero) y suma **565.000**.
+
+También se probaron 100.000 totales diarios generados con una secuencia pseudoaleatoria reproducible y `k = 7`. Ambas versiones coincidieron en el índice inicial 30.727 (base cero) y el total 658.364. La mediana de siete ejecuciones fue **0,72 ms** para la versión bruta y **0,15 ms** para la ventana deslizante. Los tiempos dependen del entorno; con `k` fijo, la versión bruta recorre hasta `k` valores por posición, mientras que la deslizante actualiza la suma en tiempo constante por posición.
+
+## Pares de productos por presupuesto
+
+Se probó `parMasCercano` con el catálogo de productos. La función devuelve el par cuya suma no supera el presupuesto y es la mayor posible:
+
+| Presupuesto | Par devuelto | Suma |
+|---:|---|---:|
+| 100.000 | Filtros de papel x100 (18.000) + Origen Huila 1 kg (79.000) | 97.000 |
+| 140.000 | Origen Sierra 500 g (45.000) + Prensa francesa (95.000) | 140.000 |
+| 40.000 | Sin solución (`null`) | — |
+
+### Traza de punteros para 100.000
+
+La función primero ordena los precios de menor a mayor. En la tabla, `I` y `D` indican los punteros izquierdo y derecho; cada paso compara el producto de esos extremos. Si la suma supera el presupuesto, se mueve `D` hacia la izquierda; si cabe, se guarda como mejor candidata si corresponde y se mueve `I` a la derecha.
+
+| Paso | I: precio | D: precio | Suma | Decisión |
+|---:|---:|---:|---:|---|
+| 1 | 18.000 | 120.000 | 138.000 | Supera 100.000; mover `D` |
+| 2 | 18.000 | 95.000 | 113.000 | Supera 100.000; mover `D` |
+| 3 | 18.000 | 79.000 | 97.000 | Cabe; guardar como mejor y mover `I` |
+| 4 | 26.000 | 79.000 | 105.000 | Supera 100.000; mover `D` |
+| 5 | 26.000 | 45.000 | 71.000 | Cabe, pero es menor que 97.000; mover `I` |
+| 6 | 35.000 | 45.000 | 80.000 | Cabe, pero es menor que 97.000; mover `I` |
+| 7 | 42.000 | 45.000 | 87.000 | Cabe, pero es menor que 97.000; mover `I`; los punteros se encuentran |
+
+La mejor combinación encontrada es **97.000**. Para el presupuesto de 40.000, incluso los dos precios más bajos suman 44.000, así que no existe un par válido.
+
+### Complejidad de `parMasCercano(precios, presupuesto)`
+
+- **Validación:** O(n), porque revisa cada producto antes de buscar.
+- **Ordenamiento:** O(n log n) en tiempo; `slice()` copia el arreglo en O(n) espacio y el ordenamiento requiere espacio adicional dependiente de la implementación.
+- **Búsqueda con dos punteros:** O(n), ya que en cada iteración se mueve uno de los punteros y cada uno avanza como máximo a través de la lista una vez.
+- **Complejidad temporal total:** O(n log n), dominada por el ordenamiento. Sin incluir el ordenamiento y con precios ya ordenados, la búsqueda es O(n).
+- **Complejidad espacial:** O(n), debido principalmente a la copia creada antes de ordenar; la búsqueda utiliza O(1) espacio adicional.

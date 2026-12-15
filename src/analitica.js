@@ -267,83 +267,130 @@ function recurrentesDesdeCompras(ventas) {
     return null;
   }
   function mejorSemanaBruta(dias, k) {
-    if (!Array.isArray(dias)) {
-      throw new TypeError("dias debe ser un arreglo de totales diarios");
+    if (
+      !Array.isArray(dias) ||
+      !Number.isInteger(k) ||
+      k <= 0 ||
+      k > dias.length
+    ) {
+      return null;
     }
-    if (!Number.isInteger(k) || k <= 0 || k > dias.length) {
-      throw new RangeError("k debe ser un entero entre 1 y la cantidad de días");
-    }
+    let mejorSuma = -Infinity;
+    let mejorInicio = -1;
 
-    let mejorTotal = -Infinity;
-    let diaInicio = 0;
-    for (let inicio = 0; inicio <= dias.length - k; inicio++) {
-      let total = 0;
-      for (let i = inicio; i < inicio + k; i++) {
-        if (typeof dias[i] !== "number" || !Number.isFinite(dias[i])) {
-          throw new TypeError("cada día debe tener un total numérico finito");
+    for (let i = 0; i <= dias.length - k; i++) {
+      let sumaActual = 0;
+      let bloqueValido = true;
+
+      for (let j = i; j < i + k; j++) {
+        if (typeof dias[j] !== "number" || !Number.isFinite(dias[j])) {
+          bloqueValido = false;
+          break;
         }
-        total += dias[i];
+        sumaActual += dias[j];
       }
-      if (total > mejorTotal) {
-        mejorTotal = total;
-        diaInicio = inicio;
+      if (bloqueValido && sumaActual > mejorSuma) {
+        mejorSuma = sumaActual;
+        mejorInicio = i;
       }
     }
-    return { total: mejorTotal, diaInicio: diaInicio + 1 };
-  }
+    if (mejorInicio === -1) return null;
 
+    return {
+      indiceInicio: mejorInicio,
+      indiceFin: mejorInicio + k - 1,
+      suma: mejorSuma,
+      valores: dias.slice(mejorInicio, mejorInicio + k)
+    };
+  }
   function mejorSemana(dias, k) {
-    if (!Array.isArray(dias)) {
-      throw new TypeError("dias debe ser un arreglo de totales diarios");
-    }
-    if (!Number.isInteger(k) || k <= 0 || k > dias.length) {
-      throw new RangeError("k debe ser un entero entre 1 y la cantidad de días");
+    if (
+      !Array.isArray(dias) ||
+      !Number.isInteger(k) ||
+      k <= 0 ||
+      k > dias.length
+    ) {
+      return null;
     }
 
-    let totalVentana = 0;
+    let sumaVentana = 0;
     for (let i = 0; i < k; i++) {
-      if (typeof dias[i] !== "number" || !Number.isFinite(dias[i])) {
-        throw new TypeError("cada día debe tener un total numérico finito");
-      }
-      totalVentana += dias[i];
+      if (typeof dias[i] !== "number" || !Number.isFinite(dias[i])) return null;
+      sumaVentana += dias[i];
     }
-
-    let mejorTotal = totalVentana;
+    let totalMaximo = sumaVentana;
     let diaInicio = 0;
-    for (let fin = k; fin < dias.length; fin++) {
-      if (typeof dias[fin] !== "number" || !Number.isFinite(dias[fin])) {
-        throw new TypeError("cada día debe tener un total numérico finito");
-      }
-      totalVentana += dias[fin] - dias[fin - k];
-      if (totalVentana > mejorTotal) {
-        mejorTotal = totalVentana;
-        diaInicio = fin - k + 1;
+
+    for (let i = k; i < dias.length; i++) {
+      if (typeof dias[i] !== "number" || !Number.isFinite(dias[i])) return null;
+      const diaQueSale = dias[i - k];
+      sumaVentana = sumaVentana + dias[i] - diaQueSale;
+
+      if (sumaVentana > totalMaximo) {
+        totalMaximo = sumaVentana;
+        diaInicio = i - k + 1;
       }
     }
-    return { total: mejorTotal, diaInicio: diaInicio + 1 };
+    return {
+      totalMaximo,
+      diaInicio
+    };
   }
+  function ParMasCercano(precios, presupuesto) {
+    if (!Array.isArray(precios) || typeof presupuesto !== "number" || precios.length < 2) {
+      return null;
+    }
+    let izq = 0;
+    let der = precios.length -1;
+    let mejorSuma = -Infinity;
+    let mejorPar = null;
 
-  module.exports = {
-    totalVendidoM,
-    ventasDelDia,
-    clientesRecurrentes,
-    clientesRecurrentesOriginal,
-    clientesRecurrentesSet,
-    clientesRecurrentesMap,
-    clientesRecurrentesOptimizada,
-    comprasPorCliente,
-    recurrentesDesdeCompras,
-    topProductosPorValor,
-    totalCiudadCadena,
-    totalCiudadUnaPasada,
-    productoEstrellaPorCiudad,
-    comboRegalo,
-    comboRegaloOptimizado,
-    mejorSemanaBruta,
-    mejorSemana,
-    parMasCercano,
-  };
+    while (izq < der) {
+      const itemIzq = precios[izq];
+      const itemDer = precios[der];
+      const valIzq = typeof itemIzq === "number" ? itemIzq : itemIzq?.precio;
+      const valDer = typeof itemDer === "number" ? itemDer : itemDer?.precio;
 
-if (require.main === module) {
-  console.log(`Total vendido ($): ${totalVendidoM}`);
-}
+      if (typeof valIzq !== "number") {
+        izq++;
+        continue;
+      }
+      if (typeof valDer !== "number") {
+        der--;
+        continue;
+      }
+      const suma = valIzq + valDer;
+
+      if (suma <= presupuesto) {
+        if (suma > mejorSuma) {
+          mejorSuma = suma;
+          mejorPar = [itemIzq, itemDer];
+        }
+        izq++;
+      } else {
+        der--;
+      }
+    }
+    return mejorPar;
+  }
+module.exports = {
+  totalVendidoM,
+  ventasDelDia,
+  clientesRecurrentes,
+  clientesRecurrentesOriginal,
+  clientesRecurrentesSet,
+  clientesRecurrentesMap,
+  clientesRecurrentesOptimizada,
+  comprasPorCliente,
+  recurrentesDesdeCompras,
+  topProductosPorValor,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
+  productoEstrellaPorCiudad,
+  primerClienteUnico,
+  comboRegalo,
+  comboRegaloOptimizado,
+  parMasCercano,
+  mejorSemanaBruta,
+  mejorSemana
+};
